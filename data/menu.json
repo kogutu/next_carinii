@@ -3,6 +3,11 @@
     "baseUrl": "https://sklep.carinii.com.pl",
     "mainMenu": [
         {
+            "label": "Maison Carinii",
+            "href": "/maison",
+            "logo": "/maison/logotyp_black.svg"
+        },
+        {
             "label": "NOWOŚCI",
             "href": "/nowosci.html"
         },
@@ -15,11 +20,6 @@
             "label": "By Natalia Siwiec",
             "href": "/by-natalia-siwiec.html",
             "icon": "https://sklep.carinii.com.pl/media/wysiwyg/znaczek_ns.png"
-        },
-        {
-            "label": "Maison Carinii",
-            "href": "/maison",
-            "logo": "/maison/logotyp_black.svg"
         },
         {
             "label": "Obuwie",

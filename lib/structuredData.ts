@@ -1,5 +1,6 @@
 import { COMPANY, SITE_NAME, SITE_URL, absoluteUrl, plainText } from '@/lib/seo'
 import { normalizeMediaUrl } from '@/lib/mediaUrl'
+import { isVideoPlaceholder } from '@/lib/productVideo'
 
 // Dane strukturalne schema.org (JSON-LD) — wyświetlane w Google jako ceny, dostępność i okruszki w wynikach.
 
@@ -91,6 +92,8 @@ const inStock = (product: ProductDoc): boolean => {
 
 export const productSchema = (product: ProductDoc, rating?: { ratingValue: number; reviewCount: number } | null) => {
     const images = (product.imgs?.length ? product.imgs : product.image_main ? [product.image_main] : [])
+        // zaślepka filmu (video_*.jpg) to nie zdjęcie produktu
+        .filter((src) => !isVideoPlaceholder(src))
         .slice(0, 8)
         .map((src) => absoluteUrl(normalizeMediaUrl(src)))
     const price = product.final_price ?? product.price

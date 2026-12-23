@@ -7,22 +7,17 @@ import CmsPageTemplate from "@/components/pages/cms-page-template"
 import CategoryTemplate from "@/pages/category/category-page"
 import { ShopTemplate } from "@/components/shop/shop-template"
 import type { CategoryNode } from "@/components/category/category-sidebar"
-import ProductPage from "@/pages/product/product-page"
+import ProductView from "./product-view"
 import { notFound } from "next/navigation"
 import {
   buildTypesenseSearchParams,
   decodeFiltersFromUrl,
 } from "@/stores/categoryZustand"
 import { getPopularitySkus, POPULARITY_SORT } from "@/lib/popularity"
-import { sanitizeProductHtml } from "@/lib/sanitizeHtml"
 import JsonLd from "@/components/seo/JsonLd"
-import { breadcrumbSchema, categoryCrumbs, productSchema } from "@/lib/structuredData"
-import { getTrustmateRating } from "@/lib/trustmate"
-import { getMaisonProducts } from "@/lib/maison"
-import { isMaisonProduct } from "@/lib/maisonShared"
+import { breadcrumbSchema, categoryCrumbs } from "@/lib/structuredData"
 import {
   getCachedCategory,
-  getCachedProduct,
   getCachedCMSData,
   getCachedPageType,
 } from "./metadata"
@@ -61,32 +56,6 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
 const CATS_TREE_URL =
   "https://sklep.carinii.com.pl/directseo/nextjs/typesense/categories/cats_tree.json?t=2"
 const SLUGS_URL = "https://sklep.carinii.com.pl/directseo/nextjs/slugs.php?t=2"
-
-async function getSeeMoreProducts(product: any) {
-  try {
-    const url =
-      "https://sklep.carinii.com.pl/directseo/nextjs/api/?path=collections/carinii_prs/documents/search?q=*&page=1&per_page=10&filter_by=categories:[`" +
-      encodeURI(product.cat_main[0]) +
-      "`]"
-
-    const res = await fetch(url, { next: { revalidate: 3600 } })
-
-    if (!res.ok) {
-      throw new Error("Failed to fetch products")
-    }
-
-    const data = await res.json()
-
-    if (data.hits && Array.isArray(data.hits)) {
-      return data.hits.map((hit: any) => hit.document || hit)
-    }
-
-    return []
-  } catch (error) {
-    console.error("Error fetching see-more products:", error)
-    return []
-  }
-}
 
 /**
  * Rekurencyjne szukanie kategorii w drzewie.
@@ -210,48 +179,10 @@ export default async function DynamicPage({ params, searchParams }: PageProps) {
     }
 
     // ── Product ────────────────────────────────────────────────────
+    // Zwykle produkt obsługuje cache'owana trasa /produkt/[slug] (patrz proxy.ts); tu trafia tylko adres,
+    // którego proxy nie rozpoznało.
     case "product": {
-      // Użyj cache'owanej funkcji do pobrania produktu
-      const product = await getCachedProduct(slug[0])
-
-      if (!product) {
-        notFound()
-      }
-
-      // produkt z kolekcji Maison pokazuje inne modele Maison zamiast ogólnych „Nieprzegap”
-      const isMaison = isMaisonProduct(product)
-      const [seeMoreProducts, maisonMore] = await Promise.all([
-        isMaison ? Promise.resolve([]) : getSeeMoreProducts(product),
-        isMaison ? getMaisonProducts("all", product.sku).then((items) => items.slice(0, 4)) : Promise.resolve([]),
-      ])
-
-      // HTML z opisów czyścimy tutaj, po stronie serwera (bez jsdom)
-      const safeProduct = {
-        ...product,
-        description: sanitizeProductHtml(product.description),
-        short_description: sanitizeProductHtml(product.short_description),
-      }
-
-      const categoryName = String(product.cat_main?.[0] ?? '').trim()
-      const [catsTreeForCrumbs, trustmateRating] = await Promise.all([
-        catsTreePromise,
-        getTrustmateRating(String(product.id ?? product.pid)),
-      ])
-      const crumbs = categoryName
-        ? categoryCrumbs(catsTreeForCrumbs, (node) => node.name.trim() === categoryName)
-        : []
-
-      return (
-        <>
-          <JsonLd
-            data={[
-              productSchema(product, trustmateRating),
-              breadcrumbSchema([...crumbs, { name: product.name, path: `/${product.slug}` }]),
-            ]}
-          />
-          <ProductPage product={safeProduct} seemore={seeMoreProducts} maisonMore={maisonMore} />
-        </>
-      )
+      return <ProductView slug={slug[0]} />
     }
 
     // ── Shop ──────────────────────────────────────────────────────

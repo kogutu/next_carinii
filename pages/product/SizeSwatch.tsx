@@ -312,7 +312,7 @@ export default function SizeSwatch({
 
         {/* Size grid */}
         <div className={maison ? "" : "py-6 "}>
-          <div className={maison ? "mz-size-grid" : "grid grid-cols-4  md:grid-cols-5 lg:grid-cols-6 gap-2.5"}>
+          <div className={maison ? "mz-size-grid" : "grid grid-flow-col auto-cols-fr gap-1.5"}>
             {sizes.map((size) => {
               const available = size.qty > 0;
               // zaznaczenie może pochodzić z zewnątrz (dolny pasek „Dodaj do koszyka” przy przewijaniu)

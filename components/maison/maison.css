@@ -184,6 +184,8 @@
 .mz-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 12px 0 0; list-style: none; }
 .mz-sizes li { min-width: 30px; box-sizing: border-box; padding: 5px 0; text-align: center; border: 1px solid var(--mz-fg); font-size: 10px; letter-spacing: 0.04em; }
 .mz-sizes li.off { color: var(--mz-off); border-color: var(--mz-line); text-decoration: line-through; }
+/* rozmiarówka tylko na desktopie (od 768 px, jak md w reszcie sklepu); na telefonie kafelek jest bez niej */
+@media (max-width: 767px) { .mz-sizes { display: none; } }
 @media (max-width: 560px) {
   .mz-card-row { flex-direction: column; gap: 4px; }
   .mz-card { gap: 10px; }
@@ -265,7 +267,9 @@
 .mz-omnibus { color: var(--mz-muted); font-size: 10px; letter-spacing: 0.06em; line-height: 1.7; text-transform: none; }
 .mz-rule { border: 0; border-top: 1px solid var(--mz-line); margin: 0; }
 .mz-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; font-size: 10px; letter-spacing: 0.24em; color: var(--mz-muted); }
-.mz-size-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+/* wszystkie rozmiary w jednym rzędzie, równe pola */
+.mz-size-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.mz-size-grid .mz-size { width: 100%; min-width: 0; }
 .mz-size {
   min-width: 52px;
   padding: 14px 0;

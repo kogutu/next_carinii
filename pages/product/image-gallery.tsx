@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, type RefObject } from "react";
 import Image from "next/image";
 import { normalizeMediaUrl } from "@/lib/mediaUrl";
+import { isVideoPlaceholder, productVideoSrc } from "@/lib/productVideo";
 
 /**
  * ProductGallery
  *
  * Props:
- *   imgs – string[] of image URLs
+ *   imgs – string[] of image URLs (zaślepka video_*.jpg z Magento staje się filmem)
  *   name – nazwa produktu (do opisów alt zdjęć)
+ *   sku  – SKU produktu (z niego powstaje adres filmu, patrz lib/productVideo.ts)
  *
  * Desktop  → 2-column masonry-style grid (all images visible)
  * Mobile   → full-width touch slideshow with dots + swipe
@@ -25,18 +27,118 @@ const altFor = (name: string, index: number) => {
   return `${label} - zdjęcie ${index + 1}`;
 };
 
-export default function ProductGallery({ imgs = [], name = "" }) {
+type GalleryItem = {
+  src: string;
+  video: boolean;
+  // numer wśród samych zdjęć (lightbox pomija film); -1 dla filmu
+  photoIndex: number;
+};
+
+/**
+ * Film produktowy w miejscu zaślepki video_*.jpg z Magento: wyciszony, w pętli, gra tylko gdy jest na ekranie.
+ * Pliki mają od 2 do 16 MB, więc adres ustawiamy dopiero, gdy film zbliża się do widocznego obszaru
+ * (na telefonie: gdy slajd z filmem sąsiaduje z widocznym) — strona nie pobiera filmu, którego nikt nie zobaczy.
+ * Ukryty układ (display:none) nigdy się nie przecina z ekranem, więc nie pobiera filmu drugi raz.
+ */
+function GalleryVideo({
+  src,
+  label,
+  rootRef,
+  onFail,
+}: {
+  src: string;
+  label: string;
+  rootRef?: RefObject<HTMLElement | null>;
+  onFail: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          video.pause();
+          return;
+        }
+        setNear(true);
+        // przy ograniczonym ruchu film nie rusza sam, klientka włącza go przyciskiem
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
+      },
+      { root: rootRef?.current ?? null, rootMargin: "300px" }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [rootRef]);
+
+  return (
+    <video
+      ref={videoRef}
+      className="pg-video"
+      // #t=0.001: przeglądarki pokazują pierwszą klatkę, gdy autoodtwarzanie jest zablokowane (np. tryb oszczędzania baterii)
+      src={near ? `${src}#t=0.001` : undefined}
+      preload={near ? "auto" : "none"}
+      aria-label={label}
+      muted
+      loop
+      playsInline
+      autoPlay={!reducedMotion}
+      controls={reducedMotion}
+      disablePictureInPicture
+      onError={onFail}
+    />
+  );
+}
+
+type ProductGalleryProps = {
+  // Typesense oddaje adresy jako teksty; typ produktu opisuje je jako { src, alt }, więc obsługujemy oba kształty
+  imgs?: Array<string | { src: string }>;
+  name?: string;
+  sku?: string;
+};
+
+export default function ProductGallery({ imgs = [], name = "", sku = "" }: ProductGalleryProps) {
   /* ───── slideshow state (mobile) ───── */
   const [current, setCurrent] = useState(0);
   const [touchStart, setTouchStart] = useState(null);
   const [touchDelta, setTouchDelta] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const trackRef = useRef(null);
+  const slideshowRef = useRef<HTMLDivElement>(null);
 
   /* ───── lightbox state (desktop) ───── */
-  const [lightbox, setLightbox] = useState(null);
+  const [lightbox, setLightbox] = useState<number | null>(null);
 
-  const total = imgs.length;
+  /* ───── film ───── */
+  const [videoFailed, setVideoFailed] = useState(false);
+  const videoUrl = sku ? productVideoSrc(sku) : "";
+
+  // Zaślepka filmu z Magento zamienia się w odtwarzacz. Bez SKU albo gdy film się nie wczyta, znika z galerii
+  // (sama zaślepka to nie zdjęcie produktu).
+  const items = useMemo<GalleryItem[]>(() => {
+    const list: GalleryItem[] = [];
+    let photoIndex = 0;
+    for (const img of imgs) {
+      const src = typeof img === "string" ? img : img.src;
+      const video = isVideoPlaceholder(src);
+      if (video && (!videoUrl || videoFailed)) continue;
+      list.push({ src, video, photoIndex: video ? -1 : photoIndex++ });
+    }
+    return list;
+  }, [imgs, videoUrl, videoFailed]);
+
+  const photos = useMemo(() => items.filter((item) => !item.video), [items]);
+  const total = items.length;
+  const photoCount = photos.length;
+  // gdy film wypadnie z galerii na ostatnim slajdzie, nie zostajemy za końcem
+  const activeSlide = Math.min(current, Math.max(total - 1, 0));
 
   /* swipe handlers */
   const onTouchStart = useCallback((e) => {
@@ -65,14 +167,14 @@ export default function ProductGallery({ imgs = [], name = "" }) {
   /* keyboard for lightbox */
   useEffect(() => {
     if (lightbox === null) return;
-    const handler = (e) => {
+    const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightbox(null);
-      if (e.key === "ArrowRight") setLightbox((p) => Math.min(p + 1, total - 1));
-      if (e.key === "ArrowLeft") setLightbox((p) => Math.max(p - 1, 0));
+      if (e.key === "ArrowRight") setLightbox((p) => Math.min((p ?? 0) + 1, photoCount - 1));
+      if (e.key === "ArrowLeft") setLightbox((p) => Math.max((p ?? 0) - 1, 0));
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [lightbox, total]);
+  }, [lightbox, photoCount]);
 
   if (!total) return null;
 
@@ -140,6 +242,26 @@ export default function ProductGallery({ imgs = [], name = "" }) {
           border-radius: 20px;
           letter-spacing: .3px;
           pointer-events: none;
+        }
+
+        /* film produktowy: wypełnia kafel 2:3 (kadr jak w starym sklepie), bez powiększania i lightboxa */
+        .pg-grid-item.is-video {
+          cursor: default;
+          background: #d7d9db;
+        }
+        .pg-grid-item.is-video:hover::after {
+          background: rgba(0,0,0,0);
+        }
+        .pg-slide.is-video {
+          background: #d7d9db;
+        }
+        .pg-video {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
         }
 
         /* ════════ MOBILE SLIDESHOW ════════ */
@@ -287,28 +409,35 @@ export default function ProductGallery({ imgs = [], name = "" }) {
       <div className="pg-root">
         {/* ══ DESKTOP: 2-col grid ══ */}
         <div className="pg-grid">
-          {imgs.map((src, i) => (
-            <div
-              className="pg-grid-item"
-              key={i}
-              onClick={() => setLightbox(i)}
-            >
-              <Image
-                src={normalizeMediaUrl(src)}
-                alt={altFor(name, i)}
-                fill
-                sizes="(min-width: 1280px) 30vw, (min-width: 769px) 45vw, 100vw"
-                loading={i === 0 ? "eager" : "lazy"}
-                fetchPriority={i === 0 ? "high" : "auto"}
-              />
-              <span className="pg-badge">{i + 1}/{total}</span>
-            </div>
-          ))}
+          {items.map((item, i) =>
+            item.video ? (
+              <div className="pg-grid-item is-video" key={i}>
+                <GalleryVideo src={videoUrl} label={`${altFor(name, i)} (film)`} onFail={() => setVideoFailed(true)} />
+              </div>
+            ) : (
+              <div
+                className="pg-grid-item"
+                key={i}
+                onClick={() => setLightbox(item.photoIndex)}
+              >
+                <Image
+                  src={normalizeMediaUrl(item.src)}
+                  alt={altFor(name, i)}
+                  fill
+                  sizes="(min-width: 1280px) 30vw, (min-width: 769px) 45vw, 100vw"
+                  loading={i === 0 ? "eager" : "lazy"}
+                  fetchPriority={i === 0 ? "high" : "auto"}
+                />
+                <span className="pg-badge">{i + 1}/{total}</span>
+              </div>
+            )
+          )}
         </div>
 
         {/* ══ MOBILE: touch slideshow ══ */}
         <div
           className="pg-slideshow"
+          ref={slideshowRef}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
@@ -317,33 +446,44 @@ export default function ProductGallery({ imgs = [], name = "" }) {
             className={`pg-track${isSwiping ? " swiping" : ""}`}
             ref={trackRef}
             style={{
-              transform: `translateX(calc(-${current * 100}% + ${isSwiping ? touchDelta : 0}px))`,
+              transform: `translateX(calc(-${activeSlide * 100}% + ${isSwiping ? touchDelta : 0}px))`,
             }}
           >
-            {imgs.map((src, i) => (
-              <div className="pg-slide" key={i}>
-                <Image
-                  src={normalizeMediaUrl(src)}
-                  alt={altFor(name, i)}
-                  fill
-                  sizes="100vw"
-                  loading={i === 0 ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : "auto"}
-                />
-              </div>
-            ))}
+            {items.map((item, i) =>
+              item.video ? (
+                <div className="pg-slide is-video" key={i}>
+                  <GalleryVideo
+                    src={videoUrl}
+                    label={`${altFor(name, i)} (film)`}
+                    rootRef={slideshowRef}
+                    onFail={() => setVideoFailed(true)}
+                  />
+                </div>
+              ) : (
+                <div className="pg-slide" key={i}>
+                  <Image
+                    src={normalizeMediaUrl(item.src)}
+                    alt={altFor(name, i)}
+                    fill
+                    sizes="100vw"
+                    loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : "auto"}
+                  />
+                </div>
+              )
+            )}
           </div>
           <span className="pg-fraction">
-            {current + 1} / {total}
+            {activeSlide + 1} / {total}
           </span>
         </div>
 
         {/* dots (mobile only, rendered below slideshow) */}
         <div className="pg-dots" style={{ display: "none" }}>
-          {imgs.map((_, i) => (
+          {items.map((_, i) => (
             <button
               key={i}
-              className={`pg-dot${i === current ? " active" : ""}`}
+              className={`pg-dot${i === activeSlide ? " active" : ""}`}
               onClick={() => setCurrent(i)}
               aria-label={`Slide ${i + 1}`}
             />
@@ -366,33 +506,33 @@ export default function ProductGallery({ imgs = [], name = "" }) {
                 className="pg-lb-nav pg-lb-prev"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightbox((p) => p - 1);
+                  setLightbox((p) => (p ?? 0) - 1);
                 }}
               >
                 ‹
               </button>
             )}
             <Image
-              src={normalizeMediaUrl(imgs[lightbox])}
+              src={normalizeMediaUrl(photos[lightbox].src)}
               alt={altFor(name, lightbox)}
               width={1200}
               height={1800}
               sizes="90vw"
               onClick={(e) => e.stopPropagation()}
             />
-            {lightbox < total - 1 && (
+            {lightbox < photoCount - 1 && (
               <button
                 className="pg-lb-nav pg-lb-next"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightbox((p) => p + 1);
+                  setLightbox((p) => (p ?? 0) + 1);
                 }}
               >
                 ›
               </button>
             )}
             <span className="pg-lb-counter">
-              {lightbox + 1} / {total}
+              {lightbox + 1} / {photoCount}
             </span>
           </div>
         )}

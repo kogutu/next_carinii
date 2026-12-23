@@ -56,6 +56,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // wewnętrzna, cache'owana trasa karty produktu (proxy.ts) — publiczny adres produktu to /<slug>.html
+      { source: '/produkt/:slug', destination: '/:slug', permanent: true },
       // stara strona kontaktowa z Magento — kontakt jest pod /kontakt
       { source: '/contact', destination: '/kontakt', permanent: true },
       // dawne kategorie Maison z Magento — strefa Maison ma własne strony (tymczasowe przekierowanie na czas wdrożenia)

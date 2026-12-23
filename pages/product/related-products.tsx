@@ -16,11 +16,12 @@ interface RelatedProductsProps {
 }
 
 const RelatedProducts = ({ products }: RelatedProductsProps) => {
-    if (!products)
+    // pusta lista nie może zostawiać pustej ramki nad rozmiarami
+    if (!products?.length)
         return null
     return (
         <div className="border rounded-xl p-2">
-            <b>Inne warianty kolorytyczne: </b>
+            <b>Inne warianty kolorystyczne: </b>
             <div className="flex flex-wrap gap-2 mt-2 ">
                 {products?.map((product) => (
                     <div key={product.name} className="item-rel relative w-20 border border-gray-100 hover:border-hgold aspect-[2/3]">

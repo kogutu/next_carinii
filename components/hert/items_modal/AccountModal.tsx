@@ -46,7 +46,7 @@ export function AccountModal() {
     return () => window.removeEventListener('open-account-modal', openFromOutside)
   }, [])
 
-  if (!mounted) return <button className="flex items-center justify-center hover:bg-hertwhite p-2 rounded-full transition">
+  if (!mounted) return <button className="flex items-center justify-center hover:bg-hertwhite p-1.5 sm:p-2 rounded-full transition">
     <Image src="/icons/account.svg" alt="Moje konto" width={24} height={24} />
   </button>;
 
@@ -499,7 +499,7 @@ export function AccountModal() {
     return (
       <Drawer open={open} onOpenChange={handleOpenChange}>
         <DrawerTrigger asChild>
-          <button key="account" className="flex items-center justify-center hover:bg-hertwhite p-2 rounded-full transition">
+          <button key="account" className="flex items-center justify-center hover:bg-hertwhite p-1.5 sm:p-2 rounded-full transition">
             <Image src="/icons/account.svg" alt="Moje konto" width={24} height={24} />
           </button>
         </DrawerTrigger>

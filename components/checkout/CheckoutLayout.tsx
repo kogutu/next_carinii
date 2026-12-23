@@ -186,7 +186,8 @@ export default function CheckoutLayout() {
 
     return (
         <div className="relative z-0 min-h-screen bg-background">
-            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+            {/* Ta sama szerokość i te same marginesy boczne co nagłówek sklepu */}
+            <div className="mx-auto max-w-7xl px-3 py-10 min-[360px]:px-4 lg:py-16">
                 <header className={cn(ENTER, 'max-w-3xl')}>
                     <p className={EYEBROW}>Zamówienie</p>
                     <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">

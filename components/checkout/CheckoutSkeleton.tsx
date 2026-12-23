@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 export function CheckoutSkeleton() {
     return (
         <div className="relative z-0 min-h-screen bg-background">
-            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+            <div className="mx-auto max-w-7xl px-3 py-10 min-[360px]:px-4 lg:py-16">
                 <Skeleton className="h-10 w-48 mb-4" />
                 <Skeleton className="h-4 w-96 mb-8" />
 

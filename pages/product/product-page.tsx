@@ -635,7 +635,7 @@ export default function ProductPage({ product, seemore, maisonMore = [] }: { pro
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="grid gap-8 lg:grid-cols-[1fr_350px]">
                     {/* Product Gallery Section */}
-                    <ProductGallery imgs={galleryImages} name={product.name} />
+                    <ProductGallery imgs={galleryImages} name={product.name} sku={product.sku} />
                     {/* Product Details Section */}
                     <div className="flex flex-col gap-6">
                         {/* Product Info */}
@@ -703,6 +703,11 @@ export default function ProductPage({ product, seemore, maisonMore = [] }: { pro
                         <div className="mt-4">
                             <PromoBadge product={product} />
                         </div>
+                        {/* Inne warianty nad rozmiarem i „Dodaj do koszyka” — najpierw kolor, potem rozmiar */}
+                        <div className="relprss">
+                            <ReletaedProducts products={product.rel || []} />
+                        </div>
+
                         <div className="mt-4">
                             <SizeSwatch
                                 selectedSize={selectedSize}
@@ -792,10 +797,6 @@ export default function ProductPage({ product, seemore, maisonMore = [] }: { pro
                         )}
 
                         <WygodneZwrotyBadge />
-
-                        <div className="relprss">
-                            <ReletaedProducts products={product.rel || []} />
-                        </div>
 
                         <div className="mt-0 ">
                             <TabList

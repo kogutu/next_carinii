@@ -96,7 +96,7 @@ export function SupportModal() {
 
   if (!mounted) {
     return (
-      <button className="flex items-center justify-center hover:bg-purple-50 p-2 rounded-full transition">
+      <button className="flex items-center justify-center hover:bg-purple-50 p-1.5 sm:p-2 rounded-full transition">
         <Image src="/icons/support.svg" alt="Biuro obsługi" width={24} height={24} />
       </button>
     );
@@ -306,8 +306,9 @@ export function SupportModal() {
 
   if (!isDesktop) {
     return (
-      <div className="flex gap-0 min-[360px]:gap-2">
-        <div className="w-[55px] flex">
+      <div className="flex gap-0 min-[480px]:gap-2">
+        {/* poniżej 300 px nie ma miejsca na flagę języka */}
+        <div className="flex max-[299px]:hidden min-[480px]:w-[55px]">
           <LanguageSelector></LanguageSelector>
         </div>
 
@@ -315,7 +316,7 @@ export function SupportModal() {
           <DrawerTrigger asChild>
             <button
               key="support"
-              className="flex items-center justify-center hover:bg-purple-50 p-2 rounded-full transition"
+              className="flex items-center justify-center hover:bg-purple-50 p-1.5 sm:p-2 rounded-full transition"
             >
               <Image src="/icons/support.svg" alt="Biuro obsługi" width={24} height={24} />
             </button>

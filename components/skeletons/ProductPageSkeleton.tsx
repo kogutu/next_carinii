@@ -37,7 +37,7 @@ export default function ProductPageSkeleton() {
 
                         <div>
                             <div className={cn('mb-4 h-4 w-40 rounded', block)} />
-                            <div className="grid grid-cols-4 gap-2.5 md:grid-cols-5 lg:grid-cols-6">
+                            <div className="grid grid-flow-col auto-cols-fr gap-1.5">
                                 {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                                     <div key={i} className={cn('h-12', block)} />
                                 ))}

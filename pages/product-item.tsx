@@ -139,7 +139,8 @@ function ProductItemInner({ product, viewMode, loading, priority = false }: Prod
 
                 <div className="px-3 pt-2.5 pb-2 flex flex-1 flex-col gap-1 text-center">
                     {allSizes.length > 0 && (
-                        <div className={cn('relative flex gap-[2px] flex-wrap justify-center', noSizeAvailable && 'opacity-0')} aria-hidden={noSizeAvailable}>
+                        // rozmiarówka tylko od md (desktop); na telefonie kafelek jest węższy i bez niej czytelniejszy
+                        <div className={cn('relative hidden md:flex gap-[2px] flex-wrap justify-center', noSizeAvailable && 'opacity-0')} aria-hidden={noSizeAvailable}>
                             {allSizes.map(({ size, qty }) => (
                                 <span
                                     key={size}
@@ -255,7 +256,7 @@ function ProductItemInner({ product, viewMode, loading, priority = false }: Prod
 
                 <div className="flex flex-col justify-center flex-1 py-3 pr-4 relative">
                     {allSizes.length > 0 && (
-                        <div className={cn('flex gap-[3px] flex-wrap mb-2', noSizeAvailable && 'opacity-0')} aria-hidden={noSizeAvailable}>
+                        <div className={cn('hidden md:flex gap-[3px] flex-wrap mb-2', noSizeAvailable && 'opacity-0')} aria-hidden={noSizeAvailable}>
                             {allSizes.map(({ size, qty }) => (
                                 <span
                                     key={size}

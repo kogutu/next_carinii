@@ -14,6 +14,7 @@ import Tracking from "@/components/analytics/Tracking"
 import { SITE_URL } from "@/lib/seo"
 import JsonLd from "@/components/seo/JsonLd"
 import { organizationSchema, websiteSchema } from "@/lib/structuredData"
+import PageFade from "@/components/PageFade"
 
 const inter = Inter({ subsets: ["latin", "latin-ext"] });
 import { Outfit } from 'next/font/google'
@@ -115,7 +116,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div id="google_translate_element" className="hidden"></div>
             <SiteChrome><Header /></SiteChrome>
             <main className="flex-1 relative">
-              {children}
+              <PageFade>{children}</PageFade>
             </main>
             <SiteChrome><Footer /></SiteChrome>
           </div>

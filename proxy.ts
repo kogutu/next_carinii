@@ -1,9 +1,21 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { isProductPath } from '@/lib/productSlugs'
+
+// Karta produktu jest cache'owana pod /produkt/[slug]; adres w przeglądarce zostaje /<slug>.html.
+async function route(request: NextRequest) {
+    const path = request.nextUrl.pathname.slice(1)
+    if (path.endsWith('.html') && !path.includes('/') && (await isProductPath(path))) {
+        const url = request.nextUrl.clone()
+        url.pathname = `/produkt/${path}`
+        return NextResponse.rewrite(url)
+    }
+    return NextResponse.next()
+}
 
 // Wersja pokazowa na adresie *.vercel.app nie trafia do wyszukiwarek (nagłówek noindex). Docelowa domena
 // sklepu (sklep.carinii.com.pl) nie jest ruszana — tam indeksowanie jest normalne.
-export function proxy(request: NextRequest) {
-    const response = NextResponse.next()
+export async function proxy(request: NextRequest) {
+    const response = await route(request)
     const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.hostname).split(':')[0]
     if (host.endsWith('.vercel.app')) {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow')

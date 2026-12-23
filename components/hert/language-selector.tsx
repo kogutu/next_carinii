@@ -58,10 +58,10 @@ export default function LanguageSelector() {
 
     if (!mounted) {
         return (
-            <button className="flex items-center space-x-1 border-l pl-4 ml-2 text-[11px] font-medium text-gray-600 hover:text-gray-900 transition">
+            <button className="flex items-center space-x-1 max-[479px]:h-9 max-[479px]:px-1.5 min-[480px]:ml-2 min-[480px]:border-l min-[480px]:pl-4 text-[11px] font-medium text-gray-600 hover:text-gray-900 transition">
                 <span>{selectedLanguage?.flag}</span>
-                <span>{selectedLanguage?.code.toUpperCase()}</span>
-                <ChevronDown size={12} />
+                <span className="max-[479px]:hidden">{selectedLanguage?.code.toUpperCase()}</span>
+                <ChevronDown size={12} className="max-[479px]:hidden" />
             </button>
         );
     }
@@ -69,7 +69,8 @@ export default function LanguageSelector() {
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <button className="flex items-center space-x-1  ml-2 text-[11px] font-medium text-gray-600 hover:text-hert transition">
+                {/* na telefonie sama flaga — kod języka i strzałka nie mieszczą się obok logo */}
+                <button className="flex items-center space-x-1 max-[479px]:h-9 max-[479px]:px-1.5 min-[480px]:ml-2 text-[11px] font-medium text-gray-600 hover:text-hert transition">
                     <img
                         src={`/images/flags/${selectedLanguage?.code}.webp`}
                         alt={selectedLanguage?.label}
@@ -77,8 +78,8 @@ export default function LanguageSelector() {
                         height={13}
                         className="h-3"
                     />
-                    <span>{selectedLanguage?.code.toUpperCase()}</span>
-                    <ChevronDown size={12} className={`transition ${open ? 'rotate-180' : ''}`} />
+                    <span className="max-[479px]:hidden">{selectedLanguage?.code.toUpperCase()}</span>
+                    <ChevronDown size={12} className={`transition max-[479px]:hidden ${open ? 'rotate-180' : ''}`} />
                 </button>
             </PopoverTrigger>
             <PopoverContent className="w-48 p-0">
