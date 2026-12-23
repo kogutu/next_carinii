@@ -5,7 +5,9 @@ import { isProductPath } from '@/lib/productSlugs'
 async function route(request: NextRequest) {
     const path = request.nextUrl.pathname.slice(1)
     if (path.endsWith('.html') && !path.includes('/') && (await isProductPath(path))) {
-        const url = request.nextUrl.clone()
+        // z request.url, nie z nextUrl: NextURL zamienia 127.0.0.1 na localhost, a wtedy serwer nasłuchujący
+        // na 127.0.0.1 bierze przepisanie za zewnętrzne i wpada w pętlę przekierowań (stąd też skipProxyUrlNormalize)
+        const url = new URL(request.url)
         url.pathname = `/produkt/${path}`
         return NextResponse.rewrite(url)
     }

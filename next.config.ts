@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // proxy.ts dostaje adres żądania bez podmiany 127.0.0.1 na localhost (inaczej pętla na karcie produktu)
+  skipProxyUrlNormalize: true,
   images: {
     // USUŃ TĘ LINIĘ - jest deprecated:
     // domains: ['wsrv.nl', "sklep.carinii.com.pl", "carinii.com.pl", 'images.weserv.nl'],
